@@ -2,14 +2,15 @@
 
 namespace App\Filament\Resources\Incomes\Tables;
 
+use App\Filament\Resources\Incomes\IncomeResource;
 use App\Models\Income;
 use App\Support\Money;
+use App\Support\PasswordGate;
 use App\Support\XlsxDownload;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\DatePicker;
@@ -29,6 +30,7 @@ class IncomesTable
     {
         return $table
             ->defaultSort('received_on', 'desc')
+            ->recordUrl(null)
             ->columns([
                 TextColumn::make('received_on')
                     ->label('تاريخ الدخل')
@@ -96,13 +98,30 @@ class IncomesTable
                     ->action(fn (HasTable $livewire): StreamedResponse => self::export($livewire)),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                Action::make('edit')
+                    ->label('تعديل')
+                    ->icon(Heroicon::OutlinedPencilSquare)
+                    ->hidden(fn (Income $record): bool => $record->trashed())
+                    ->modalHeading('تأكيد كلمة المرور')
+                    ->modalDescription('أدخل كلمة المرور لتعديل هذا الدخل.')
+                    ->modalSubmitActionLabel('متابعة')
+                    ->modalWidth('md')
+                    ->schema([PasswordGate::passwordField()])
+                    ->action(function (Income $record, HasTable $livewire): void {
+                        PasswordGate::grantEditAccess($record);
+
+                        $livewire->redirect(IncomeResource::getUrl('edit', ['record' => $record]));
+                    }),
+                DeleteAction::make()
+                    ->modalDescription('أدخل كلمة المرور لحذف هذا الدخل (سيذهب إلى سلة المحذوفات).')
+                    ->schema([PasswordGate::passwordField()]),
                 RestoreAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->modalDescription('أدخل كلمة المرور لحذف الدخل المحدد (سيذهب إلى سلة المحذوفات).')
+                        ->schema([PasswordGate::passwordField()]),
                     RestoreBulkAction::make(),
                 ]),
             ]);

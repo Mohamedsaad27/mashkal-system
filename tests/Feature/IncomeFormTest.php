@@ -8,6 +8,7 @@ use App\Models\Income;
 use App\Models\IncomeSource;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\PasswordGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -59,6 +60,8 @@ class IncomeFormTest extends TestCase
         $patient = Patient::factory()->create();
         $income = Income::factory()->forPatient($patient)->create(['amount' => 100]);
         $patient->delete();
+
+        PasswordGate::grantEditAccess($income);
 
         Livewire::test(EditIncome::class, ['record' => $income->getRouteKey()])
             ->assertSchemaStateSet(['patient_id' => $patient->id])

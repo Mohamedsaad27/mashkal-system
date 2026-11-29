@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Expenses\Tables;
 
-use App\Filament\Resources\Expenses\ExpensePasswordGate;
 use App\Filament\Resources\Expenses\ExpenseResource;
 use App\Models\Expense;
 use App\Support\Money;
+use App\Support\PasswordGate;
 use App\Support\XlsxDownload;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -105,22 +105,22 @@ class ExpensesTable
                     ->modalDescription('أدخل كلمة المرور لتعديل هذا المصروف.')
                     ->modalSubmitActionLabel('متابعة')
                     ->modalWidth('md')
-                    ->schema([ExpensePasswordGate::passwordField()])
+                    ->schema([PasswordGate::passwordField()])
                     ->action(function (Expense $record, HasTable $livewire): void {
-                        ExpensePasswordGate::grantEditAccess($record);
+                        PasswordGate::grantEditAccess($record);
 
                         $livewire->redirect(ExpenseResource::getUrl('edit', ['record' => $record]));
                     }),
                 DeleteAction::make()
                     ->modalDescription('أدخل كلمة المرور لحذف هذا المصروف (سيذهب إلى سلة المحذوفات).')
-                    ->schema([ExpensePasswordGate::passwordField()]),
+                    ->schema([PasswordGate::passwordField()]),
                 RestoreAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make()
                         ->modalDescription('أدخل كلمة المرور لحذف المصاريف المحددة (ستذهب إلى سلة المحذوفات).')
-                        ->schema([ExpensePasswordGate::passwordField()]),
+                        ->schema([PasswordGate::passwordField()]),
                     RestoreBulkAction::make(),
                 ]),
             ]);

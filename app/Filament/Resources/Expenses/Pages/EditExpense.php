@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\Expenses\Pages;
 
-use App\Filament\Resources\Expenses\ExpensePasswordGate;
 use App\Filament\Resources\Expenses\ExpenseResource;
 use App\Models\Expense;
+use App\Support\PasswordGate;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Notifications\Notification;
@@ -24,7 +24,7 @@ class EditExpense extends EditRecord
         /** @var Expense $expense */
         $expense = $this->getRecord();
 
-        if (! ExpensePasswordGate::consumeEditAccess($expense)) {
+        if (! PasswordGate::consumeEditAccess($expense)) {
             Notification::make()
                 ->title('يجب إدخال كلمة المرور أولًا')
                 ->body('اضغط "تعديل" من قائمة المصاريف وأدخل كلمة المرور.')
@@ -40,7 +40,7 @@ class EditExpense extends EditRecord
         return [
             DeleteAction::make()
                 ->modalDescription('أدخل كلمة المرور لحذف هذا المصروف (سيذهب إلى سلة المحذوفات).')
-                ->schema([ExpensePasswordGate::passwordField()]),
+                ->schema([PasswordGate::passwordField()]),
             RestoreAction::make(),
         ];
     }

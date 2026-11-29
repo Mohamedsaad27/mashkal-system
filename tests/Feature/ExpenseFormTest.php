@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\Expenses\ExpensePasswordGate;
 use App\Filament\Resources\Expenses\Pages\CreateExpense;
 use App\Filament\Resources\Expenses\Pages\EditExpense;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Patient;
 use App\Models\User;
+use App\Support\PasswordGate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -60,7 +60,7 @@ class ExpenseFormTest extends TestCase
         $expense = Expense::factory()->forPatient($patient)->create(['amount' => 100]);
         $patient->delete();
 
-        ExpensePasswordGate::grantEditAccess($expense);
+        PasswordGate::grantEditAccess($expense);
 
         Livewire::test(EditExpense::class, ['record' => $expense->getRouteKey()])
             ->assertSchemaStateSet(['patient_id' => $patient->id])

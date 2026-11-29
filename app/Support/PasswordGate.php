@@ -1,19 +1,19 @@
 <?php
 
-namespace App\Filament\Resources\Expenses;
+namespace App\Support;
 
-use App\Models\Expense;
 use Filament\Forms\Components\TextInput;
+use Illuminate\Database\Eloquent\Model;
 
 /**
- * Editing or deleting an expense requires re-entering the login password.
+ * Editing or deleting money records (expenses, income) requires re-entering the login password.
  *
- * Confirming the password grants a one-time pass to open that expense's edit page,
+ * Confirming the password grants a one-time pass to open that record's edit page,
  * so opening the edit URL directly (or reusing it later) asks for the password again.
  */
-class ExpensePasswordGate
+class PasswordGate
 {
-    private const SESSION_KEY = 'expense_edit_grants';
+    private const SESSION_KEY = 'record_edit_grants';
 
     private const GRANT_TTL_SECONDS = 120;
 
@@ -28,18 +28,26 @@ class ExpensePasswordGate
             ->autocomplete('current-password');
     }
 
-    public static function grantEditAccess(Expense $expense): void
+    public static function grantEditAccess(Model $record): void
     {
-        session()->put(self::SESSION_KEY.'.'.$expense->getKey(), now()->addSeconds(self::GRANT_TTL_SECONDS)->getTimestamp());
+        session()->put(self::sessionKey($record), now()->addSeconds(self::GRANT_TTL_SECONDS)->getTimestamp());
     }
 
     /**
-     * Use up the pass for this expense; true only if a fresh one existed.
+     * Use up the pass for this record; true only if a fresh one existed.
      */
-    public static function consumeEditAccess(Expense $expense): bool
+    public static function consumeEditAccess(Model $record): bool
     {
-        $expiresAt = session()->pull(self::SESSION_KEY.'.'.$expense->getKey());
+        $expiresAt = session()->pull(self::sessionKey($record));
 
         return $expiresAt !== null && $expiresAt >= now()->getTimestamp();
+    }
+
+    /**
+     * Grants are keyed by table too, so an expense pass never opens an income with the same id.
+     */
+    private static function sessionKey(Model $record): string
+    {
+        return self::SESSION_KEY.'.'.$record->getTable().'.'.$record->getKey();
     }
 }

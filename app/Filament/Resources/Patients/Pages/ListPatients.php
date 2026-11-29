@@ -32,7 +32,7 @@ class ListPatients extends ListRecords
                     ->label('استيراد من Excel')
                     ->icon(Heroicon::OutlinedArrowUpTray)
                     ->modalHeading('استيراد المرضى من Excel')
-                    ->modalDescription('الصف الأول في الملف لازم يكون عناوين الأعمدة: الاسم - رقم التليفون - تاريخ الدخول - مشرف الوصول. لو فيه أي صف فيه خطأ، مش هيتم استيراد أي حاجة لحد ما تصلحه.')
+                    ->modalDescription('الصف الأول في الملف لازم يكون عناوين الأعمدة: الاسم - رقم التليفون - تاريخ الدخول - مشرف الوصول، وممكن تضيف كمان: قيمة العقد - المبلغ المستلم (لو مش موجودين هيتسجلوا صفر). لو فيه أي صف فيه خطأ، مش هيتم استيراد أي حاجة لحد ما تصلحه.')
                     ->modalSubmitActionLabel('استيراد')
                     ->schema([
                         FileUpload::make('file')
@@ -57,8 +57,8 @@ class ListPatients extends ListRecords
                     ->icon(Heroicon::OutlinedDocumentArrowDown)
                     ->action(fn (): StreamedResponse => XlsxDownload::make(
                         'نموذج-استيراد-المرضى',
-                        array_keys(PatientImporter::COLUMNS),
-                        [['أحمد محمد', '01012345678', now()->format('d/m/Y'), 'محمود علي']],
+                        [...array_keys(PatientImporter::COLUMNS), ...array_keys(PatientImporter::OPTIONAL_COLUMNS)],
+                        [['أحمد محمد', '01012345678', now()->format('d/m/Y'), 'محمود علي', 20000, 5000]],
                     )),
             ])
                 ->label('استيراد')

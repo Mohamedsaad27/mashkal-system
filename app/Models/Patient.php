@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['name', 'phone', 'admitted_on', 'arrival_supervisor', 'discharged_on'])]
+#[Fillable(['name', 'phone', 'admitted_on', 'arrival_supervisor', 'contract_value', 'amount_received', 'discharged_on'])]
 class Patient extends Model
 {
     /** @use HasFactory<PatientFactory> */
@@ -26,6 +26,8 @@ class Patient extends Model
         return [
             'admitted_on' => 'date',
             'discharged_on' => 'date',
+            'contract_value' => 'decimal:2',
+            'amount_received' => 'decimal:2',
         ];
     }
 
@@ -53,6 +55,25 @@ class Patient extends Model
     protected function isResident(): Attribute
     {
         return Attribute::get(fn (): bool => $this->discharged_on === null);
+    }
+
+    /**
+     * What the patient still owes on their contract.
+     *
+     * @return Attribute<float, never>
+     */
+    protected function amountRemaining(): Attribute
+    {
+        return Attribute::get(fn (): float => round((float) $this->contract_value - (float) $this->amount_received, 2));
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function withBalanceDue(Builder $query): void
+    {
+        $query->whereColumn('amount_received', '<', 'contract_value');
     }
 
     /**

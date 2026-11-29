@@ -33,6 +33,16 @@ class PatientImporter
     ];
 
     /**
+     * Headings that may be left out of the file; missing ones import as zero.
+     *
+     * @var array<string, string>
+     */
+    public const OPTIONAL_COLUMNS = [
+        'قيمة العقد' => 'contract_value',
+        'المبلغ المستلم' => 'amount_received',
+    ];
+
+    /**
      * @return array{imported: int, errors: list<string>}
      */
     public static function import(string $path, string $extension): array
@@ -56,6 +66,14 @@ class PatientImporter
             $columnIndexes[$attribute] = $index;
         }
 
+        foreach (self::OPTIONAL_COLUMNS as $heading => $attribute) {
+            $index = array_search($heading, $headings, true);
+
+            if ($index !== false) {
+                $columnIndexes[$attribute] = $index;
+            }
+        }
+
         $patients = [];
         $errors = [];
 
@@ -76,6 +94,8 @@ class PatientImporter
                 'phone' => self::normalizePhone($data['phone']),
                 'admitted_on' => self::normalizeDate($data['admitted_on']),
                 'arrival_supervisor' => trim((string) $data['arrival_supervisor']),
+                'contract_value' => self::normalizeAmount($data['contract_value'] ?? null),
+                'amount_received' => self::normalizeAmount($data['amount_received'] ?? null),
             ];
 
             $validator = Validator::make($data, [
@@ -83,8 +103,13 @@ class PatientImporter
                 'phone' => ['required', 'regex:/^01[0125]\d{8}$/'],
                 'admitted_on' => ['required', 'date'],
                 'arrival_supervisor' => ['required', 'string', 'max:255'],
+                'contract_value' => ['numeric', 'min:0', 'max:9999999999'],
+                'amount_received' => ['numeric', 'min:0', 'lte:contract_value'],
             ], [
                 'phone.regex' => 'رقم التليفون يجب أن يكون 11 رقمًا ويبدأ بـ 010 أو 011 أو 012 أو 015.',
+                'contract_value.numeric' => 'قيمة العقد يجب أن تكون رقمًا.',
+                'amount_received.numeric' => 'المبلغ المستلم يجب أن يكون رقمًا.',
+                'amount_received.lte' => 'المبلغ المستلم لا يمكن أن يكون أكبر من قيمة العقد.',
                 'admitted_on.required' => 'تاريخ الدخول فارغ أو بصيغة غير مفهومة (استخدم يوم/شهر/سنة).',
             ]);
 
@@ -159,6 +184,28 @@ class PatientImporter
         }
 
         return $digits;
+    }
+
+    /**
+     * Blank cells count as zero; text amounts may use Arabic digits and thousands separators.
+     */
+    private static function normalizeAmount(mixed $amount): float|string
+    {
+        if (is_int($amount) || is_float($amount)) {
+            return (float) $amount;
+        }
+
+        $amount = trim(strtr((string) $amount, [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+            '٫' => '.', '٬' => '', ',' => '',
+        ]));
+
+        if ($amount === '') {
+            return 0.0;
+        }
+
+        return is_numeric($amount) ? (float) $amount : $amount;
     }
 
     /**

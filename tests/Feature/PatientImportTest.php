@@ -75,6 +75,53 @@ class PatientImportTest extends TestCase
         $this->assertSame(0, Patient::count());
     }
 
+    public function test_contract_value_and_amount_received_are_imported(): void
+    {
+        $path = $this->makeXlsx([
+            [...self::HEADINGS, 'قيمة العقد', 'المبلغ المستلم'],
+            ['أحمد', '01012345678', '05/11/2026', 'محمود', 20000, '5,000'],
+            ['سعيد', '01112345678', '05/11/2026', 'كريم', '٣٠٠٠٠', null],
+        ]);
+
+        $result = PatientImporter::import($path, 'xlsx');
+
+        $this->assertSame(['imported' => 2, 'errors' => []], $result);
+        $amounts = Patient::query()->orderBy('id')->get()
+            ->map(fn (Patient $patient): array => [$patient->contract_value, $patient->amount_received])
+            ->all();
+
+        $this->assertSame([['20000.00', '5000.00'], ['30000.00', '0.00']], $amounts);
+    }
+
+    public function test_money_columns_are_optional(): void
+    {
+        $path = $this->makeXlsx([
+            self::HEADINGS,
+            ['أحمد', '01012345678', '05/11/2026', 'محمود'],
+        ]);
+
+        PatientImporter::import($path, 'xlsx');
+
+        $this->assertDatabaseHas('patients', ['name' => 'أحمد', 'contract_value' => 0, 'amount_received' => 0]);
+    }
+
+    public function test_invalid_amounts_are_reported(): void
+    {
+        $path = $this->makeXlsx([
+            [...self::HEADINGS, 'قيمة العقد', 'المبلغ المستلم'],
+            ['أحمد', '01012345678', '05/11/2026', 'محمود', 10000, 12000],
+            ['سعيد', '01112345678', '05/11/2026', 'كريم', 'عشرة آلاف', 0],
+        ]);
+
+        $result = PatientImporter::import($path, 'xlsx');
+
+        $this->assertSame(0, $result['imported']);
+        $this->assertCount(2, $result['errors']);
+        $this->assertStringContainsString('المبلغ المستلم لا يمكن أن يكون أكبر من قيمة العقد.', $result['errors'][0]);
+        $this->assertStringContainsString('قيمة العقد يجب أن تكون رقمًا.', $result['errors'][1]);
+        $this->assertSame(0, Patient::count());
+    }
+
     public function test_missing_heading_is_reported(): void
     {
         $path = $this->makeXlsx([

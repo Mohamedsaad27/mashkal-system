@@ -37,6 +37,7 @@ class FutureDatesTest extends TestCase
                 'phone' => '01012345678',
                 'admitted_on' => $this->nextMonth,
                 'arrival_supervisor' => 'محمود',
+                'contract_value' => 20000,
             ])
             ->call('create')
             ->assertHasNoFormErrors();

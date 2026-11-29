@@ -29,8 +29,9 @@ class PatientStats extends StatsOverviewWidget
         $query = $this->getPageTableQuery()->reorder();
 
         $total = (clone $query)->count();
-        $residents = (clone $query)->whereNull('discharged_on')->count();
-        $discharged = $total - $residents;
+        $totalContracts = (float) (clone $query)->sum('contract_value');
+        $totalReceived = (float) (clone $query)->sum('amount_received');
+        $patientsWithBalanceDue = (clone $query)->whereColumn('amount_received', '<', 'contract_value')->count();
         $admittedThisMonth = (clone $query)
             ->whereBetween('admitted_on', [now()->startOfMonth()->toDateString(), now()->toDateString()])
             ->count();
@@ -40,12 +41,14 @@ class PatientStats extends StatsOverviewWidget
                 ->description('حسب الفلاتر الحالية')
                 ->icon(Heroicon::OutlinedUsers)
                 ->color('primary'),
-            Stat::make('مقيم حاليًا', number_format($residents))
-                ->description($total > 0 ? round($residents / $total * 100).'% من الإجمالي' : null)
-                ->icon(Heroicon::OutlinedHome)
+            Stat::make('إجمالي المستلم (ج.م)', number_format($totalReceived, 2))
+                ->description('من إجمالي عقود '.number_format($totalContracts, 2))
+                ->icon(Heroicon::OutlinedBanknotes)
                 ->color('success'),
-            Stat::make('خرجوا', number_format($discharged))
-                ->icon(Heroicon::OutlinedArrowRightStartOnRectangle),
+            Stat::make('إجمالي المتبقي (ج.م)', number_format($totalContracts - $totalReceived, 2))
+                ->description(number_format($patientsWithBalanceDue).' مريض متبقي عليهم فلوس')
+                ->icon(Heroicon::OutlinedExclamationCircle)
+                ->color('danger'),
             Stat::make('دخلوا هذا الشهر', number_format($admittedThisMonth))
                 ->description(now()->locale('ar')->translatedFormat('F Y'))
                 ->icon(Heroicon::OutlinedCalendarDays),

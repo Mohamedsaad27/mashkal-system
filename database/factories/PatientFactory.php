@@ -22,8 +22,20 @@ class PatientFactory extends Factory
             'phone' => '01'.fake()->randomElement(['0', '1', '2', '5']).fake()->numerify('########'),
             'admitted_on' => fake()->dateTimeBetween('-6 months', 'now'),
             'arrival_supervisor' => fake()->name(),
+            'contract_value' => $contractValue = fake()->randomElement([15000, 20000, 25000, 30000, 40000]),
+            'amount_received' => fake()->randomElement([0, $contractValue / 2, $contractValue]),
             'discharged_on' => null,
         ];
+    }
+
+    /**
+     * A patient who has paid their whole contract.
+     */
+    public function fullyPaid(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'amount_received' => $attributes['contract_value'],
+        ]);
     }
 
     /**

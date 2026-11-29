@@ -24,6 +24,8 @@ class DatabaseSeeder extends Seeder
                 ['email' => 'admin@mashkal.test'],
                 ['name' => 'المدير', 'password' => 'password'],
             );
+
+            $this->call([PatientSeeder::class, IncomeSeeder::class, ExpenseSeeder::class]);
         }
     }
 }
